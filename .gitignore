@@ -1,0 +1,9 @@
+build/
+.gradle/
+.kotlin/
+release/
+# Signing key: keep private, back it up elsewhere
+*.keystore
+keystore.properties
+local.properties
+*.apk

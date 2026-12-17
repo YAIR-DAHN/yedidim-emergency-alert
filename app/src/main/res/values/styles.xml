@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/brand_navy</item>
+        <item name="android:colorPrimaryDark">@color/brand_navy_dark</item>
+        <item name="android:colorAccent">@color/brand_navy</item>
+        <item name="android:windowBackground">@color/screen_bg</item>
+        <item name="android:statusBarColor">@color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="AlertTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/alert_bg</item>
+        <item name="android:statusBarColor">@color/alert_bg</item>
+        <item name="android:navigationBarColor">@color/alert_bg</item>
+    </style>
+</resources>

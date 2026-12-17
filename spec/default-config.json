@@ -1,0 +1,104 @@
+{
+  "version": 2,
+  "profiles": [
+    {
+      "id": "main",
+      "name": "קבוצת חירום",
+      "enabled": true,
+      "apps": [
+        "com.whatsapp",
+        "com.whatsapp.w4b"
+      ],
+      "groupNames": [
+        "ידידים - חירום"
+      ],
+      "groupMatch": "CONTAINS",
+      "includePrivateChats": false,
+      "ignoreOwnMessages": true,
+      "maxMessageAgeMinutes": 15,
+      "duplicateWindowMinutes": 10,
+      "ignoreIf": [
+        {
+          "kind": "CONTAINS",
+          "value": "הגיב",
+          "scope": "FIRST_LINE"
+        },
+        {
+          "kind": "CONTAINS",
+          "value": "הגיבה",
+          "scope": "FIRST_LINE"
+        },
+        {
+          "kind": "CONTAINS",
+          "value": "reacted",
+          "scope": "FIRST_LINE"
+        },
+        {
+          "kind": "CONTAINS",
+          "value": "Reacted",
+          "scope": "FIRST_LINE"
+        }
+      ],
+      "area": {
+        "regions": [],
+        "cities": [],
+        "outOfAreaLevel": "NORMAL"
+      },
+      "rules": [
+        {
+          "id": "dispatch",
+          "name": "קריאת מוקד",
+          "enabled": true,
+          "level": "CRITICAL",
+          "allOf": [],
+          "anyOf": [
+            {
+              "kind": "STARTS_WITH",
+              "value": "מוקד חירום",
+              "scope": "FIRST_LINE"
+            }
+          ],
+          "noneOf": [],
+          "parseAsAlert": true,
+          "applyAreaFilter": true
+        },
+        {
+          "id": "recall",
+          "name": "קריאה חוזרת (🚨 בלי כותרת מוקד)",
+          "enabled": true,
+          "level": "NORMAL",
+          "allOf": [
+            {
+              "kind": "CONTAINS",
+              "value": "🚨",
+              "scope": "RAW"
+            }
+          ],
+          "anyOf": [],
+          "noneOf": [],
+          "parseAsAlert": false,
+          "applyAreaFilter": false
+        }
+      ]
+    }
+  ],
+  "alarm": {
+    "durationSeconds": 30,
+    "volumePercent": 100,
+    "overrideSilent": true,
+    "flashTorch": true,
+    "vibrate": true,
+    "fullScreen": true,
+    "sound": "builtin:double",
+    "repeat": 1,
+    "quickReplies": [
+      "בדרך"
+    ],
+    "pausedUntilMillis": 0
+  },
+  "updates": {
+    "manifestUrl": "",
+    "checkEveryHours": 12
+  },
+  "extraCities": []
+}

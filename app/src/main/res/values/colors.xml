@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand palette (Yedidim logo) -->
+    <color name="brand_navy">#FF0F425F</color>
+    <color name="brand_navy_dark">#FF0A3049</color>
+    <color name="brand_orange">#FFF9B350</color>
+    <color name="brand_magenta">#FFC25C9E</color>
+    <color name="brand_green">#FFB9D15F</color>
+    <color name="brand_blue">#FF2798D5</color>
+    <color name="screen_bg">#FFF3F5F7</color>
+    <color name="white">#FFFFFFFF</color>
+    <!-- Emergency screen -->
+    <color name="alert_bg">#FF8E1616</color>
+</resources>
