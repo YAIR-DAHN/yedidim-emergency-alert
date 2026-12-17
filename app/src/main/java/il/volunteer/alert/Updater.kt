@@ -147,7 +147,12 @@ class UpdateJobService : JobService() {
     companion object {
         private const val JOB_ID = 4711
 
+        /** Never throws: a failure here must not stop the app or the alarm from working. */
         fun schedule(ctx: Context) {
+            runCatching { scheduleOrThrow(ctx) }.onFailure { Log.w("update job not scheduled: $it") }
+        }
+
+        private fun scheduleOrThrow(ctx: Context) {
             val js = ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
             if (!Updater.manifestUrl(ctx).startsWith("https://")) {
                 js.cancel(JOB_ID)
