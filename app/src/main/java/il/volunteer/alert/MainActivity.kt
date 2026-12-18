@@ -147,7 +147,7 @@ class MainActivity : Activity() {
         header.addView(ImageView(this).apply { setImageResource(R.drawable.logo_mark) }, LinearLayout.LayoutParams(ui.dp(38), ui.dp(38)))
         val titles = ui.vbox()
         titles.addView(ui.text(getString(R.string.app_name), 20f, Palette.NAVY, bold = true))
-        titles.addView(ui.text("ידידים · קריאות מוקד מהקבוצה", 12.5f, Palette.TEXT2))
+        titles.addView(ui.text("קריאות מוקד מקבוצת החירום", 12.5f, Palette.TEXT2))
         header.addView(titles, ui.lp(0, weight = 1f).apply { marginStart = ui.dp(12) })
         savedBadge = ui.pill("נשמר ✓", Palette.OK, Palette.OK_TINT).apply { alpha = 0f }
         header.addView(savedBadge)
@@ -468,6 +468,23 @@ class MainActivity : Activity() {
         ), ui.lp(top = 14))
         m.addView(ui.button("איך האפליקציה עובדת", Kind.GHOST) { startActivity(Intent(this, WelcomeActivity::class.java)) }, ui.lp(top = 10))
         box.addView(m, ui.lp(top = 12))
+
+        // --- About and feedback ---
+        val ab = ui.card()
+        ab.addView(ui.cardTitle("אודות ומשוב", Palette.GREEN, "הערות, הארות ורעיונות לשיפור יתקבלו בשמחה"))
+        ab.addView(ui.buttonRow(
+            ui.button("משוב בוואטסאפ", Kind.SECONDARY) { Feedback.whatsapp(this) },
+            ui.button("משוב במייל", Kind.SECONDARY) { Feedback.email(this) },
+        ), ui.lp(top = 14))
+        val credit = ui.hbox()
+        credit.addView(ImageView(this).apply { setImageResource(R.drawable.logo_mark) }, LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)))
+        val creditText = ui.vbox()
+        creditText.addView(ui.text("התראת חירום · גרסה ${Updater.installedVersionName(this)}", 14.5f, Palette.TEXT, bold = true))
+        creditText.addView(ui.text("פיתוח: ${Feedback.DEVELOPER}", 13f, Palette.TEXT2), ui.lp(top = 1))
+        credit.addView(creditText, ui.lp(0, weight = 1f).apply { marginStart = ui.dp(10) })
+        ab.addView(credit, ui.lp(top = 16))
+        ab.addView(ui.text(Feedback.DISCLAIMER, 12.5f, Palette.TEXT3), ui.lp(top = 10))
+        box.addView(ab, ui.lp(top = 12))
 
         // --- Advanced (closed by default) ---
         val adv = ui.card()

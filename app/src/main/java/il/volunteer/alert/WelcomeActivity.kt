@@ -126,6 +126,9 @@ class WelcomeActivity : Activity() {
         point("💬", "\"בדרך\", תודה ותיוגים", "בלי שום צליל. הם נשמרים ביומן בלבד.")
         point("🔕", "גם במצב שקט", "האפליקציה מצלצלת גם כשהטלפון על שקט או נא לא להפריע, ואחרי הקריאה מחזירה אותו בדיוק למצב שהיה.")
         point("🔒", "הכל נשאר בטלפון", "האפליקציה רק קוראת את ההתראות של וואטסאפ. שום הודעה לא נשלחת לשום מקום, חוץ מ\"בדרך\" כשאתם לוחצים עליו.")
+        body.addView(ui.text(Feedback.SHORT_DISCLAIMER, 12.5f, Palette.TEXT3).apply {
+            gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER
+        }, ui.lp(top = 24))
     }
 
     private fun dontMute() {
