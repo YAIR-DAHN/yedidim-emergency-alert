@@ -17,4 +17,4 @@
 
 ## בנייה ובדיקות
 - `offline-build/build-apk.sh` – מריץ את בדיקות הליבה ובונה APK חתום.
-- Android Studio: לפתוח את התיקייה הזאת. `app/src/test` כולל בדיקות Robolectric שמריצות את קוד האפליקציה על טלפון מדומה (`./gradlew :app:testDebugUnitTest`). קבצי ה-Studio ובדיקות Robolectric נכתבו אבל לא הורצו בסביבה שבה נבנו גרסאות 1.0 עד 1.5, כי אין בה גישה למאגר של גוגל.
+- Android Studio: לפתוח את התיקייה הזאת. `app/src/test` כולל בדיקות Robolectric שמריצות את קוד האפליקציה על טלפון מדומה (`./gradlew :app:testDebugUnitTest`). קבצי ה-Studio ובדיקות Robolectric נכתבו אבל לא הורצו בסביבה שבה נבנו גרסאות 1.0 עד 1.6, כי אין בה גישה למאגר של גוגל.

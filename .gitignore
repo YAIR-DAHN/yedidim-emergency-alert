@@ -7,3 +7,5 @@ release/
 keystore.properties
 local.properties
 *.apk
+# Published versions live in dist/ (the app downloads them from there)
+!dist/*.apk

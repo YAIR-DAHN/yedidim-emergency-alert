@@ -1,0 +1,8 @@
+{
+  "versionCode": 7,
+  "versionName": "1.6",
+  "apkUrl": "https://raw.githubusercontent.com/YAIR-DAHN/yedidim-emergency-alert/main/dist/emergency-alert-1.6.apk",
+  "sha256": "08d77dc0d11c9e6b84edee69a0d55c8e65343c1e3497e0187341af3ffaf713bf",
+  "notes": "העדכונים מגיעים עכשיו ישירות מהמאגר. כולל שעות לילה ותיקון הקריסה של 1.3.",
+  "minSupportedVersionCode": 0
+}
