@@ -108,6 +108,8 @@ data class AlarmSettings(
     val quickReplies: List<String> = listOf("בדרך"),
     /** While now < pausedUntil, CRITICAL alerts are shown as NORMAL notifications. */
     val pausedUntilMillis: Long = 0,
+    /** Night hours: no sound, or a different sound and volume. Off by default. */
+    val night: NightSettings = NightSettings(),
 )
 
 /** Where the app looks for new versions (APK distribution without a store). */

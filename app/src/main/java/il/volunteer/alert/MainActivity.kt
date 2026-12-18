@@ -31,6 +31,9 @@ import il.volunteer.alert.core.DuplicateTracker
 import il.volunteer.alert.core.IncomingMessage
 import il.volunteer.alert.core.MatchKind
 import il.volunteer.alert.core.MatchScope
+import il.volunteer.alert.core.NightHours
+import il.volunteer.alert.core.NightMode
+import il.volunteer.alert.core.NightSettings
 import il.volunteer.alert.core.QuietCheck
 import il.volunteer.alert.core.RuleEngine
 import il.volunteer.alert.core.SoundOption
@@ -86,6 +89,8 @@ class MainActivity : Activity() {
     private lateinit var updateBox: LinearLayout
     private var updatesCard: View? = null
     private var selectedSound = Sounds.DEFAULT
+    private var night = NightSettings()
+    private lateinit var nightBox: LinearLayout
     private var building = false
     // log
     private lateinit var logList: LinearLayout
@@ -224,13 +229,18 @@ class MainActivity : Activity() {
         val ok = Permissions.allRequiredGranted(this)
         val listening = WhatsAppListener.isEnabled(this)
         val pausedUntil = c.alarm.pausedUntilMillis
-        val paused = pausedUntil > System.currentTimeMillis()
+        val nowMs = System.currentTimeMillis()
+        val paused = pausedUntil > nowMs
+        val nightNow = NightHours.isActive(c.alarm.night, nowMs, store.localOffset(nowMs))
+        val nightEnd = NightHours.format(c.alarm.night.endMinute)
         val groups = c.profiles.first().groupNames.joinToString(", ").ifEmpty { "כל הקבוצות" }
 
         // Status hero
         val (color, mark, title, sub) = when {
             !ok || !listening -> Quad(Palette.DANGER, R.drawable.ic_warn, "לא מוגן עדיין", "חסרות הרשאות. השלם את הרשימה למטה.")
             paused -> Quad(Palette.WARN, R.drawable.ic_pause, "מושהה עד ${fmt(pausedUntil, "HH:mm")}", "קריאות יגיעו כהתראה רגילה, בלי צליל.")
+            nightNow && c.alarm.night.mode == NightMode.SILENT ->
+                Quad(Palette.WARN, R.drawable.ic_pause, "שעות לילה עד $nightEnd", "קריאות יגיעו כהתראה רגילה, בלי צליל.")
             else -> Quad(Palette.OK, R.drawable.ic_check, "מוגן ומאזין", groups)
         }
         val hero = ui.hbox().apply {
@@ -244,8 +254,14 @@ class MainActivity : Activity() {
         val heroText = ui.vbox()
         heroText.addView(ui.text(title, 21f, Color.WHITE, bold = true))
         heroText.addView(ui.text(sub, 14f, Color.WHITE).apply { alpha = 0.92f }, ui.lp(top = 2))
-        val soundName = Sounds.find(c.alarm.sound)?.hebrew ?: "צליל מותאם"
-        heroText.addView(ui.text("צליל: $soundName · עוצמה ${c.alarm.volumePercent}%", 12.5f, Color.WHITE).apply { alpha = 0.8f }, ui.lp(top = 6))
+        val eff = NightHours.effective(c.alarm, nowMs, store.localOffset(nowMs))
+        val soundName = Sounds.find(eff.sound)?.hebrew ?: "צליל מותאם"
+        val soundLine = when {
+            nightNow && c.alarm.night.mode == NightMode.SILENT -> "הצליל חוזר ב-$nightEnd"
+            nightNow -> "שעות לילה עד $nightEnd · $soundName · עוצמה ${eff.volumePercent}%"
+            else -> "צליל: $soundName · עוצמה ${eff.volumePercent}%"
+        }
+        heroText.addView(ui.text(soundLine, 12.5f, Color.WHITE).apply { alpha = 0.8f }, ui.lp(top = 6))
         hero.addView(heroText, ui.lp(0, weight = 1f).apply { marginStart = ui.dp(14) })
         homeBox.addView(hero, ui.lp(top = 10))
 
@@ -396,6 +412,18 @@ class MainActivity : Activity() {
         fullScreenSwitch = addSwitch(s, "מסך מלא כשהטלפון נעול", "מסך אדום עם הכתובת וכפתורי ניווט", c.alarm.fullScreen, last = true)
         box.addView(s, ui.lp(top = 10))
 
+        // --- Night hours ---
+        night = c.alarm.night
+        val n = ui.card()
+        n.addView(ui.cardTitle("שעות לילה", Palette.NAVY, "בלי צליל, או צליל שקט יותר, בשעות שבוחרים"))
+        ui.switchRow("להפעיל שעות לילה", null, night.enabled) { on ->
+            night = night.copy(enabled = on); renderNight(); scheduleSave()
+        }.let { (row, _) -> n.addView(row, ui.lp(top = 6)) }
+        nightBox = ui.vbox()
+        n.addView(nightBox)
+        renderNight()
+        box.addView(n, ui.lp(top = 12))
+
         // --- Quick reply ---
         val q = ui.card()
         q.addView(ui.cardTitle("תשובה מהירה", Palette.BLUE, "כפתור במסך הקריאה ששולח לקבוצה בלי לפתוח את וואטסאפ"))
@@ -490,6 +518,90 @@ class MainActivity : Activity() {
             ui.button("ברירת מחדל", Kind.GHOST) { resetDefaults() },
         ), ui.lp(top = 16))
         box.addView(adv, ui.lp(top = 12))
+    }
+
+    /** Night hours card body: shown only when night hours are on. */
+    private fun renderNight() {
+        nightBox.removeAllViews()
+        if (!night.enabled) return
+        nightBox.addView(ui.divider(), ui.lp(h = 1))
+
+        fun timeButton(label: String, minute: Int, set: (Int) -> Unit): View {
+            val col = ui.vbox()
+            col.addView(ui.label(label))
+            col.addView(ui.button(NightHours.format(minute), Kind.SECONDARY) {
+                android.app.TimePickerDialog(this, { _, h, m -> set(h * 60 + m); renderNight(); scheduleSave() },
+                    minute / 60, minute % 60, true).show()
+            }.apply { textSize = 20f }, ui.lp(top = 6))
+            return col
+        }
+        nightBox.addView(ui.buttonRow(
+            timeButton("מהשעה", night.startMinute) { night = night.copy(startMinute = it) },
+            timeButton("עד השעה", night.endMinute) { night = night.copy(endMinute = it) },
+        ), ui.lp(top = 14))
+        if (night.startMinute == night.endMinute) nightBox.addView(ui.help("שעת ההתחלה והסיום זהות, אז שעות הלילה לא פועלות."), ui.lp(top = 6))
+
+        nightBox.addView(ui.label("מה קורה בשעות האלה"), ui.lp(top = 16))
+        val modeSeg = ui.Segmented(listOf("צליל שקט", "בלי צליל"), if (night.mode == NightMode.SILENT) 1 else 0) { i ->
+            night = night.copy(mode = if (i == 1) NightMode.SILENT else NightMode.SOFT); renderNight(); scheduleSave()
+        }
+        nightBox.addView(modeSeg.view, ui.lp(top = 8))
+
+        if (night.mode == NightMode.SILENT) {
+            val note = ui.vbox().apply {
+                background = ui.rounded(Palette.WARN_TINT, 12)
+                setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(12))
+            }
+            note.addView(ui.text("קריאה בשעות האלה תגיע כהתראה רגילה, בלי צליל ובלי מסך אדום. היא נשמרת ביומן ובלשונית ראשי.", 13.5f, Palette.TEXT))
+            nightBox.addView(note, ui.lp(top = 10))
+            return
+        }
+
+        nightBox.addView(ui.label("צליל"), ui.lp(top = 16))
+        val soundName = Sounds.find(night.sound)?.hebrew ?: "צליל מותאם"
+        val pick = ui.hbox()
+        pick.addView(ui.button("$soundName  ▾", Kind.SECONDARY) { pickNightSound() }, ui.lp(0, weight = 1f))
+        pick.addView(ui.button("▶  השמע", Kind.GHOST) { AlarmController.preview(this, night.sound, night.volumePercent) },
+            ui.lp(w = -2).apply { marginStart = ui.dp(10) })
+        nightBox.addView(pick, ui.lp(top = 6))
+        if (!Sounds.isContinuous(night.sound)) {
+            nightBox.addView(ui.label("כמה פעמים להשמיע"), ui.lp(top = 14))
+            val reps = listOf(1, 2, 3)
+            val seg = ui.Segmented(listOf("פעם", "פעמיים", "3 פעמים"), reps.indexOf(night.repeat).let { if (it < 0) 0 else it }) { i ->
+                night = night.copy(repeat = reps[i]); scheduleSave()
+            }
+            nightBox.addView(seg.view, ui.lp(top = 8))
+        }
+        val volLabel = ui.label("עוצמה בלילה: ${night.volumePercent}%")
+        nightBox.addView(volLabel, ui.lp(top = 14))
+        nightBox.addView(ui.slider(90, night.volumePercent - 10) { v, done ->
+            volLabel.text = "עוצמה בלילה: ${v + 10}%"
+            if (done) { night = night.copy(volumePercent = v + 10); scheduleSave() }
+        }, ui.lp(top = 4))
+        nightBox.addView(ui.divider(), ui.lp(h = 1, top = 10))
+        ui.switchRow("הבהוב פנס בלילה", null, night.flashTorch) { night = night.copy(flashTorch = it); scheduleSave() }
+            .let { (row, _) -> nightBox.addView(row) }
+        nightBox.addView(ui.divider(), ui.lp(h = 1))
+        ui.switchRow("רטט בלילה", null, night.vibrate) { night = night.copy(vibrate = it); scheduleSave() }
+            .let { (row, _) -> nightBox.addView(row) }
+        nightBox.addView(ui.help("שאר ההגדרות, כמו צלצול במצב שקט ומסך מלא, נשארות כמו ביום."), ui.lp(top = 2))
+    }
+
+    private fun pickNightSound() {
+        val options = Sounds.all
+        val labels = options.map { it.hebrew + if (it.continuous) " (רציף)" else "" }.toTypedArray()
+        var chosen = options.indexOfFirst { it.id == night.sound }
+        AlertDialog.Builder(this)
+            .setTitle("צליל לשעות הלילה")
+            .setSingleChoiceItems(labels, chosen) { _, i ->
+                chosen = i
+                AlarmController.preview(this, options[i].id, night.volumePercent)
+            }
+            .setPositiveButton("בחר") { _, _ ->
+                if (chosen >= 0) { night = night.copy(sound = options[chosen].id); renderNight(); scheduleSave() }
+            }
+            .setNegativeButton("ביטול", null)
+            .show()
     }
 
     private fun addSwitch(parent: LinearLayout, title: String, sub: String?, value: Boolean, last: Boolean = false): Toggle {
@@ -612,6 +724,7 @@ class MainActivity : Activity() {
                 vibrate = vibrateSwitch.isChecked,
                 fullScreen = fullScreenSwitch.isChecked,
                 quickReplies = lines(quickRepliesEdit).take(3),
+                night = night,
             ),
             updates = c.updates.copy(manifestUrl = updateUrlEdit.text.toString().trim()),
             extraCities = csv(extraCitiesEdit),
@@ -678,7 +791,7 @@ class MainActivity : Activity() {
             box.addView(ui.help("הדבק טקסט של הודעה."))
             return
         }
-        val engine = RuleEngine(store.config(), DuplicateTracker())
+        val engine = RuleEngine(store.config(), DuplicateTracker(), store::localOffset)
         val now = System.currentTimeMillis()
         val d = engine.evaluate(IncomingMessage(Apps.WHATSAPP, group, true, "בדיקה", false, text, now), now)
         val (fg, bg) = levelColors(d.level)

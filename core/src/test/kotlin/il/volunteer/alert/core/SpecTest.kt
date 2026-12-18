@@ -130,4 +130,40 @@ class SpecTest {
         assertEquals(false, QuietCheck.tooQuiet(sun10, sun10 + 30 * h, off))
         assertEquals(false, QuietCheck.tooQuiet(0, sun10, off))
     }
+
+    @Test
+    fun nightHoursSilentAndSoft() {
+        val off = 2 * 3_600_000L
+        val t = { iso: String -> java.time.Instant.parse(iso).toEpochMilli() }
+        val night = NightSettings(enabled = true, startMinute = 23 * 60, endMinute = 6 * 60 + 30,
+            mode = NightMode.SOFT, sound = Sounds.TRIPLE, volumePercent = 30, repeat = 1, flashTorch = false, vibrate = true)
+        val base = Defaults.config().alarm.copy(sound = Sounds.SIREN, volumePercent = 100, flashTorch = true, night = night)
+        val at0130 = t("2026-12-17T23:30:00Z") // 01:30 local
+        val at1200 = t("2026-12-18T10:00:00Z") // 12:00 local
+        val at2300 = t("2026-12-18T21:00:00Z") // 23:00 local, start is inclusive
+        val at0630 = t("2026-12-19T04:30:00Z") // 06:30 local, end is exclusive
+        assertEquals(true, NightHours.isActive(night, at0130, off))
+        assertEquals(true, NightHours.isActive(night, at2300, off))
+        assertEquals(false, NightHours.isActive(night, at1200, off))
+        assertEquals(false, NightHours.isActive(night, at0630, off))
+        // Soft night: night sound and volume, day settings otherwise.
+        val soft = NightHours.effective(base, at0130, off)
+        assertEquals(Sounds.TRIPLE, soft.sound); assertEquals(30, soft.volumePercent); assertEquals(false, soft.flashTorch)
+        assertEquals(base, NightHours.effective(base, at1200, off))
+        // Off = never active; a range inside one day works too.
+        assertEquals(false, NightHours.isActive(night.copy(enabled = false), at0130, off))
+        assertEquals(true, NightHours.contains(night.copy(startMinute = 13 * 60, endMinute = 16 * 60), 14 * 60))
+        // Silent night: a call becomes a regular notification, only at night.
+        val cfg = Defaults.config().let { it.copy(alarm = base.copy(night = night.copy(mode = NightMode.SILENT))) }
+        val engine = RuleEngine(cfg, DuplicateTracker()) { off }
+        fun msg(now: Long) = IncomingMessage(Apps.WHATSAPP, "ידידים - חירום דן", true, "x", false, "🚨מוקד חירום דן🚨\nבני ברק הרצל 1\nילד", now)
+        assertEquals(AlertLevel.NORMAL, engine.evaluate(msg(at0130), at0130).level)
+        assertEquals(AlertLevel.CRITICAL, engine.evaluate(msg(at1200), at1200).level)
+        // Round trip through the settings file, with readable times.
+        val json = ConfigCodec.encode(cfg)
+        assertTrue(json.contains("\"start\": \"23:00\"") || json.contains("\"start\":\"23:00\""))
+        assertEquals(cfg.alarm.night, ConfigCodec.decode(json).alarm.night)
+        // Older configs get night hours off.
+        assertEquals(false, ConfigCodec.decode("""{"version":2,"profiles":[],"alarm":{}}""").alarm.night.enabled)
+    }
 }

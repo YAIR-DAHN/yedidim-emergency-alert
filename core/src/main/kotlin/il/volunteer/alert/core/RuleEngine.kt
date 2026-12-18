@@ -31,6 +31,8 @@ class DuplicateTracker(initial: Map<String, Long> = emptyMap()) {
 class RuleEngine(
     private val config: AppConfig,
     private val duplicates: DuplicateTracker = DuplicateTracker(),
+    /** Local time offset from UTC at a given moment (for night hours). */
+    private val utcOffset: (Long) -> Long = { 0L },
 ) {
 
     fun evaluate(msg: IncomingMessage, now: Long): Decision {
@@ -73,6 +75,9 @@ class RuleEngine(
 
         if (best.level == AlertLevel.CRITICAL && now < config.alarm.pausedUntilMillis) {
             return best.copy(level = AlertLevel.NORMAL, reason = best.reason + " · האזעקה מושהית")
+        }
+        if (best.level == AlertLevel.CRITICAL && NightHours.silences(config.alarm, now, utcOffset(now))) {
+            return best.copy(level = AlertLevel.NORMAL, reason = best.reason + " · שעות לילה מושתקות")
         }
         return best
     }

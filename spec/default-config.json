@@ -94,7 +94,18 @@
     "quickReplies": [
       "בדרך"
     ],
-    "pausedUntilMillis": 0
+    "pausedUntilMillis": 0,
+    "night": {
+      "enabled": false,
+      "start": "23:00",
+      "end": "06:30",
+      "mode": "SOFT",
+      "sound": "builtin:double",
+      "volumePercent": 40,
+      "repeat": 1,
+      "flashTorch": false,
+      "vibrate": true
+    }
   },
   "updates": {
     "manifestUrl": "",

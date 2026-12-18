@@ -30,6 +30,17 @@ object ConfigCodec {
             "repeat" to c.alarm.repeat,
             "quickReplies" to c.alarm.quickReplies,
             "pausedUntilMillis" to c.alarm.pausedUntilMillis,
+            "night" to linkedMapOf(
+                "enabled" to c.alarm.night.enabled,
+                "start" to NightHours.format(c.alarm.night.startMinute),
+                "end" to NightHours.format(c.alarm.night.endMinute),
+                "mode" to c.alarm.night.mode.name,
+                "sound" to c.alarm.night.sound,
+                "volumePercent" to c.alarm.night.volumePercent,
+                "repeat" to c.alarm.night.repeat,
+                "flashTorch" to c.alarm.night.flashTorch,
+                "vibrate" to c.alarm.night.vibrate,
+            ),
         ),
         "updates" to linkedMapOf(
             "manifestUrl" to c.updates.manifestUrl,
@@ -93,6 +104,7 @@ object ConfigCodec {
                 repeat = alarm.int("repeat", d.repeat).coerceIn(0, 5),
                 quickReplies = if (alarm.containsKey("quickReplies")) alarm.strings("quickReplies").map { it.trim() }.filter { it.isNotEmpty() }.take(3) else d.quickReplies,
                 pausedUntilMillis = alarm.long("pausedUntilMillis", 0),
+                night = nightFromMap(alarm.obj("night")),
             ),
             updates = UpdateSettings(
                 manifestUrl = upd.str("manifestUrl", ""),
@@ -100,6 +112,30 @@ object ConfigCodec {
             ),
             extraCities = m.strings("extraCities"),
         )
+    }
+
+    private fun nightFromMap(m: Map<*, *>): NightSettings {
+        val d = NightSettings()
+        return NightSettings(
+            enabled = m.bool("enabled", d.enabled),
+            startMinute = parseTime(m.str("start", ""), d.startMinute),
+            endMinute = parseTime(m.str("end", ""), d.endMinute),
+            mode = enumOr(m.str("mode", ""), d.mode),
+            sound = m.str("sound", d.sound),
+            volumePercent = m.int("volumePercent", d.volumePercent).coerceIn(10, 100),
+            repeat = m.int("repeat", d.repeat).coerceIn(0, 5),
+            flashTorch = m.bool("flashTorch", d.flashTorch),
+            vibrate = m.bool("vibrate", d.vibrate),
+        )
+    }
+
+    /** "HH:mm" to minutes after midnight. */
+    private fun parseTime(s: String, fallback: Int): Int {
+        val parts = s.trim().split(":")
+        val h = parts.getOrNull(0)?.toIntOrNull() ?: return fallback
+        val min = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        if (h !in 0..23 || min !in 0..59) return fallback
+        return h * 60 + min
     }
 
     /** Version 1 had the siren as its default; version 2 starts with a short double beep. */

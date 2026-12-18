@@ -50,7 +50,10 @@ class Store private constructor(ctx: Context) {
     }
 
     @Synchronized
-    fun engine(): RuleEngine = cachedEngine ?: RuleEngine(config(), duplicates).also { cachedEngine = it }
+    fun engine(): RuleEngine = cachedEngine ?: RuleEngine(config(), duplicates, ::localOffset).also { cachedEngine = it }
+
+    /** The phone's offset from UTC at [t], for night hours. */
+    fun localOffset(t: Long): Long = java.util.TimeZone.getDefault().getOffset(t).toLong()
 
     @Synchronized
     fun persistDuplicates() {

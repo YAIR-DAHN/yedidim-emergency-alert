@@ -21,6 +21,7 @@ import il.volunteer.alert.core.Apps
 import il.volunteer.alert.core.Decision
 import il.volunteer.alert.core.Defaults
 import il.volunteer.alert.core.IncomingMessage
+import il.volunteer.alert.core.NightHours
 import il.volunteer.alert.core.Sounds
 
 /**
@@ -60,7 +61,9 @@ object AlarmController {
             appCtx = app
             current = d
             ChatLinks.lastChatIntent = chatIntent
-            val s = Store.get(app).config().alarm
+            val store = Store.get(app)
+            val now = System.currentTimeMillis()
+            val s = NightHours.effective(store.config().alarm, now, store.localOffset(now))
             startRinging(app, s)
             Notifier.showCritical(app, d, ringing = true)
             onStateChanged?.invoke()
