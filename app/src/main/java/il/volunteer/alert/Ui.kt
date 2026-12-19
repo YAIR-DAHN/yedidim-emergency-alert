@@ -171,11 +171,12 @@ class Ui(val ctx: Context) {
                     textAlignment = View.TEXT_ALIGNMENT_CENTER
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
-                    setPadding(dp(2), dp(10), dp(2), dp(10))
+                    setPadding(dp(4), dp(10), dp(4), dp(10))
                     setOnClickListener { select(i, notify = true) }
                 }
                 items.add(t)
-                view.addView(t, lp(0, weight = 1f))
+                // Longer labels ("עד השתקה") get more room instead of being cut.
+                view.addView(t, lp(ViewGroup.LayoutParams.WRAP_CONTENT, weight = 1f))
             }
             select(selected, notify = false)
         }

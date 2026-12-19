@@ -1,8 +1,8 @@
 {
-  "versionCode": 8,
-  "versionName": "1.0.0",
-  "apkUrl": "https://raw.githubusercontent.com/YAIR-DAHN/yedidim-emergency-alert/main/dist/emergency-alert-1.0.0.apk",
-  "sha256": "02bd2a505881379e06a13531ac5f5b0f6800d899f7101673c8ca08105b04f8b1",
-  "notes": "הגרסה הראשונה להפצה. חדש: אודות ומשוב בהגדרות, ושעות לילה.",
+  "versionCode": 9,
+  "versionName": "1.0.1",
+  "apkUrl": "https://raw.githubusercontent.com/YAIR-DAHN/yedidim-emergency-alert/main/dist/emergency-alert-1.0.1.apk",
+  "sha256": "94829dd33e1012c34f3046b4e54e98e8b9e149761102f7c4a7dabb437b22195c",
+  "notes": "בחירת הצליל בהגדרות היא עכשיו תפריט אחד עם כפתור השמעה.",
   "minSupportedVersionCode": 0
 }

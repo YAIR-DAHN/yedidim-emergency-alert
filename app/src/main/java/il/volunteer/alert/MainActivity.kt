@@ -575,12 +575,11 @@ class MainActivity : Activity() {
         }
 
         nightBox.addView(ui.label("צליל"), ui.lp(top = 16))
-        val soundName = Sounds.find(night.sound)?.hebrew ?: "צליל מותאם"
-        val pick = ui.hbox()
-        pick.addView(ui.button("$soundName  ▾", Kind.SECONDARY) { pickNightSound() }, ui.lp(0, weight = 1f))
-        pick.addView(ui.button("▶  השמע", Kind.GHOST) { AlarmController.preview(this, night.sound, night.volumePercent) },
-            ui.lp(w = -2).apply { marginStart = ui.dp(10) })
-        nightBox.addView(pick, ui.lp(top = 6))
+        nightBox.addView(soundPickerRow(night.sound, { AlarmController.preview(this, night.sound, night.volumePercent) }) {
+            pickSound("צליל לשעות הלילה", night.sound, { AlarmController.preview(this, it, night.volumePercent) }) { id ->
+                night = night.copy(sound = id); renderNight(); scheduleSave()
+            }
+        }, ui.lp(top = 6))
         if (!Sounds.isContinuous(night.sound)) {
             nightBox.addView(ui.label("כמה פעמים להשמיע"), ui.lp(top = 14))
             val reps = listOf(1, 2, 3)
@@ -604,23 +603,6 @@ class MainActivity : Activity() {
         nightBox.addView(ui.help("שאר ההגדרות, כמו צלצול במצב שקט ומסך מלא, נשארות כמו ביום."), ui.lp(top = 2))
     }
 
-    private fun pickNightSound() {
-        val options = Sounds.all
-        val labels = options.map { it.hebrew + if (it.continuous) " (רציף)" else "" }.toTypedArray()
-        var chosen = options.indexOfFirst { it.id == night.sound }
-        AlertDialog.Builder(this)
-            .setTitle("צליל לשעות הלילה")
-            .setSingleChoiceItems(labels, chosen) { _, i ->
-                chosen = i
-                AlarmController.preview(this, options[i].id, night.volumePercent)
-            }
-            .setPositiveButton("בחר") { _, _ ->
-                if (chosen >= 0) { night = night.copy(sound = options[chosen].id); renderNight(); scheduleSave() }
-            }
-            .setNegativeButton("ביטול", null)
-            .show()
-    }
-
     private fun addSwitch(parent: LinearLayout, title: String, sub: String?, value: Boolean, last: Boolean = false): Toggle {
         val (row, sw) = ui.switchRow(title, sub, value) { scheduleSave() }
         parent.addView(row)
@@ -638,46 +620,64 @@ class MainActivity : Activity() {
         scheduleSave()
     }
 
+    /** The chosen sound as one compact row: tap to pick from a list, ▶ to hear it. */
     private fun renderSoundRows() {
         soundRows.removeAllViews()
-        val options = Sounds.all.toMutableList()
-        if (Sounds.find(selectedSound) == null) options.add(SoundOption(selectedSound, "צליל מותאם (מקובץ ההגדרות)", null, continuous = false))
-        options.forEachIndexed { i, o ->
-            val on = o.id == selectedSound
-            val row = ui.hbox().apply {
-                background = ui.ripple(
-                    if (on) ui.rounded(Palette.NAVY_TINT, 12, Palette.NAVY, 2) else ui.rounded(Color.WHITE, 12, Palette.STROKE),
-                    12,
-                )
-                setPadding(ui.dp(14), ui.dp(8), ui.dp(8), ui.dp(8))
-                setOnClickListener {
-                    selectedSound = o.id
-                    renderSoundRows()
-                    scheduleSave()
-                    preview(o.id)
-                }
+        soundRows.addView(soundPickerRow(selectedSound, { preview(selectedSound) }) {
+            pickSound("צליל לקריאה", selectedSound, { preview(it) }) { id ->
+                selectedSound = id; renderSoundRows(); scheduleSave()
             }
-            row.addView(ui.text(if (on) "●" else "○", 18f, if (on) Palette.NAVY else Palette.TEXT3))
-            row.addView(ui.text(o.hebrew, 15.5f, Palette.TEXT, bold = on), ui.lp(0, weight = 1f).apply { marginStart = ui.dp(10) })
-            row.addView(
-                if (o.continuous) ui.pill("רציף", Palette.MAGENTA, Color.parseColor("#F7E9F2"))
-                else ui.pill("קצר", Palette.OK, Palette.OK_TINT),
-            )
-            row.addView(ImageView(this).apply {
-                setImageResource(R.drawable.ic_play)
-                imageTintList = android.content.res.ColorStateList.valueOf(Palette.NAVY)
-                setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))
-                background = ui.ripple(null, 20)
-                contentDescription = "השמע"
-                setOnClickListener { preview(o.id) }
-            }, LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { marginStart = ui.dp(6) })
-            soundRows.addView(row, ui.lp(top = if (i == 0) 0 else 8))
-        }
+        })
         val continuous = Sounds.isContinuous(selectedSound)
         if (::repeatSeg.isInitialized) {
             repeatSeg.setEnabled(!continuous)
             repeatNote.text = if (continuous) "צליל רציף מתנגן עד שמשתיקים או עד שהזמן נגמר." else "צליל קצר, כמו זימונית. אחריו הטלפון חוזר למצב הקודם."
         }
+    }
+
+    private fun soundName(id: String) = Sounds.find(id)?.hebrew ?: "צליל מותאם (מקובץ ההגדרות)"
+
+    private fun soundPill(id: String) =
+        if (Sounds.isContinuous(id)) ui.pill("רציף", Palette.MAGENTA, Color.parseColor("#F7E9F2"))
+        else ui.pill("קצר", Palette.OK, Palette.OK_TINT)
+
+    /** A dropdown-like field with the sound's name and kind, and a play button beside it. */
+    private fun soundPickerRow(id: String, onPlay: () -> Unit, onOpen: () -> Unit): LinearLayout {
+        val row = ui.hbox()
+        val field = ui.hbox().apply {
+            background = ui.ripple(ui.rounded(Palette.FIELD, 12, Palette.STROKE), 12)
+            setPadding(ui.dp(14), ui.dp(12), ui.dp(12), ui.dp(12))
+            setOnClickListener { onOpen() }
+            contentDescription = "בחירת צליל: ${soundName(id)}"
+        }
+        field.addView(ui.text(soundName(id), 16f, Palette.TEXT, bold = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END },
+            ui.lp(0, weight = 1f))
+        field.addView(soundPill(id), ui.lp(w = -2).apply { marginStart = ui.dp(8) })
+        field.addView(ui.text("▾", 18f, Palette.NAVY, bold = true), ui.lp(w = -2).apply { marginStart = ui.dp(8) })
+        row.addView(field, ui.lp(0, weight = 1f))
+        row.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_play)
+            imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+            setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12))
+            background = ui.ripple(ui.rounded(Palette.NAVY, 12), 12, 0x33FFFFFF)
+            contentDescription = "השמע"
+            setOnClickListener { onPlay() }
+        }, LinearLayout.LayoutParams(ui.dp(50), ui.dp(50)).apply { marginStart = ui.dp(10) })
+        return row
+    }
+
+    /** List of sounds in a dialog; choosing one plays it, "בחר" keeps it. */
+    private fun pickSound(title: String, current: String, play: (String) -> Unit, onPick: (String) -> Unit) {
+        val options = Sounds.all.toMutableList()
+        if (Sounds.find(current) == null) options.add(SoundOption(current, soundName(current), null, continuous = false))
+        val labels = options.map { it.hebrew + if (it.continuous) "  · רציף" else "  · קצר" }.toTypedArray()
+        var chosen = options.indexOfFirst { it.id == current }
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setSingleChoiceItems(labels, chosen) { _, i -> chosen = i; play(options[i].id) }
+            .setPositiveButton("בחר") { _, _ -> if (chosen >= 0) onPick(options[chosen].id) }
+            .setNegativeButton("ביטול", null)
+            .show()
     }
 
     private fun preview(sound: String) {
